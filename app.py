@@ -180,5 +180,6 @@ def clear_history():
     return jsonify({"status": "cleared"})
 
 if __name__ == "__main__":
-    os.makedirs('flask_session', exist_ok=True)
-    app.run(debug=True, host="127.0.0.1", port=5000)
+    os.makedirs("flask_session", exist_ok=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
