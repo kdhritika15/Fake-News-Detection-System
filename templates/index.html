@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fake News Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+body{
+    font-family:'Poppins',sans-serif;
+    background: linear-gradient(135deg,#1e3c72,#2a5298);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(15px);
+    padding:40px;
+    width:100%;
+    max-width:520px;
+    border-radius:20px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.3);
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+}
+
+.container::before{
+    content:'';
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    height:4px;
+    background: linear-gradient(90deg,#1e3c72,#2a5298);
+}
+
+h1{
+    margin-bottom:12px;
+    font-weight:600;
+    font-size:2.2rem;
+    background: linear-gradient(90deg,#1e3c72,#2a5298);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+}
+
+.subtitle{
+    color:#5a6c7d;
+    font-size:0.95rem;
+    font-weight:500;
+    margin-bottom:30px;
+    line-height:1.4;
+}
+
+textarea{
+    width:100%;
+    height:150px;
+    padding:18px 18px 18px 20px; /* Fixed: more left padding, equal right padding */
+    border-radius:15px;
+    border:2px solid #e2e8f0;
+    font-size:15px;
+    resize:vertical;
+    outline:none;
+    transition:all 0.3s ease;
+    font-family:inherit;
+    background:rgba(255,255,255,0.8);
+    text-align:left; /* Ensure left alignment */
+    line-height:1.6; /* Better line spacing */
+    box-sizing:border-box; /* Ensure padding included in width */
+}
+
+textarea::placeholder{
+    color:#94a3b8;
+    text-align:left; /* Align placeholder left */
+    padding-left:2px; /* Slight indent for placeholder */
+}
+
+textarea:focus{
+    border-color:#2a5298;
+    box-shadow:0 0 0 4px rgba(42,82,152,0.1);
+    transform:translateY(-2px);
+}
+
+button{
+    width:100%;
+    padding:16px;
+    margin-top:20px;
+    background: linear-gradient(135deg,#1e3c72,#2a5298);
+    color:white;
+    border:none;
+    border-radius:15px;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all 0.3s cubic-bezier(0.25,0.46,0.45,0.94);
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 8px 25px rgba(30,60,114,0.3);
+}
+
+button::before{
+    content:'';
+    position:absolute;
+    top:0;
+    left:-100%;
+    width:100%;
+    height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent);
+    transition:left 0.6s;
+}
+
+button:hover::before{
+    left:100%;
+}
+
+button:hover{
+    transform:translateY(-3px);
+    box-shadow:0 15px 35px rgba(30,60,114,0.4);
+}
+
+button:active{
+    transform:translateY(-1px);
+}
+
+#result{
+    margin-top:25px;
+    padding:25px;
+    border-radius:15px;
+    font-size:16px;
+    font-weight:500;
+    display:none;
+    animation:slideUp 0.5s ease;
+}
+
+@keyframes slideUp{
+    from{opacity:0; transform:translateY(15px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+.result-content{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.result-item{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    font-weight:600;
+}
+
+.result-icon{
+    font-size:1.3rem;
+}
+
+.real{
+    background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(5,150,105,0.1));
+    border:2px solid rgba(16,185,129,0.3);
+    color:#0a7a2f;
+}
+
+.fake{
+    background:linear-gradient(135deg,rgba(239,68,68,0.1),rgba(220,38,38,0.1));
+    border:2px solid rgba(239,68,68,0.3);
+    color:#b30000;
+}
+
+.loading{
+    background:rgba(42,82,152,0.15);
+    border:2px solid rgba(42,82,152,0.4);
+    color:#1e3c72;
+}
+
+.loading-spinner{
+    display:inline-block;
+    width:20px;
+    height:20px;
+    border:2px solid rgba(42,82,152,0.3);
+    border-radius:50%;
+    border-top-color:#1e3c72;
+    animation:spin 1s linear infinite;
+    margin-right:8px;
+}
+
+@keyframes spin{
+    to{transform:rotate(360deg);}
+}
+
+.confidence-bar{
+    width:100%;
+    height:6px;
+    background:rgba(148,163,184,0.3);
+    border-radius:3px;
+    margin-top:8px;
+    overflow:hidden;
+}
+
+.confidence-fill{
+    height:100%;
+    border-radius:3px;
+    transition:width 1.5s ease;
+}
+
+.real .confidence-fill{background:linear-gradient(90deg,#10b981,#059669);}
+.fake .confidence-fill{background:linear-gradient(90deg,#ef4444,#dc2626);}
+
+@media (max-width: 600px){
+    .container{
+        padding:30px 25px;
+        margin:10px;
+    }
+    
+    h1{font-size:1.9rem;}
+}
+#historyContainer {
+    margin-top: 25px;
+    padding: 20px;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-radius: 15px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    border: 1px solid rgba(255,255,255,0.5);
+}
+
+#historyContainer h3 {
+    margin: 0 0 15px 0;
+    color: #1e3c72;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#historyContainer h3::before {
+    content: '📋';
+}
+
+.history-item {
+    background: white;
+    padding: 15px;
+    margin-bottom: 12px;
+    border-left: 5px solid;
+    border-radius: 12px;
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.history-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.history-label {
+    font-weight: 600;
+    color: #222;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.history-text {
+    color: #666;
+    font-size: 13px;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+/* Clear button (optional) */
+.clear-btn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.3s ease;
+}
+
+.clear-btn:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
+}
+/* Add these tiny improvements to your <style> */
+
+/* 1. Better focus states for accessibility */
+textarea:focus, button:focus {
+    outline: 3px solid #1e3c72;
+    outline-offset: 2px;
+}
+
+/* 2. Loading overlay for entire container */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255,255,255,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    z-index: 10;
+}
+
+/* 3. Print styles */
+@media print {
+    .container { box-shadow: none; }
+    button { display: none; }
+}
+
+/* 4. Dark mode support (bonus!) */
+@media (prefers-color-scheme: dark) {
+    body { background: linear-gradient(135deg, #0f172a, #1e293b); }
+    .container { background: rgba(30,41,59,0.95); color: #f1f5f9; }
+}
+/* Add these 3 lines to make it PERFECT */
+.container { backdrop-filter: blur(20px); } /* Stronger blur */
+h1 { letter-spacing: -0.5px; } /* Perfect kerning */
+textarea { scrollbar-width: thin; scrollbar-color: #2a5298 #e2e8f0; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1><i class="fas fa-shield-alt"></i> Fake News Detector</h1>
+    <p class="subtitle">Powered by Logistic Regression ML Model</p>
+  <form id="newsForm">
+
+<!-- URL Input + Textarea -->
+<div style="margin-bottom:20px;">
+    <input type="url" id="news_url" placeholder="🔗 https://timesofindia.indiatimes.com/..." 
+           style="width:100%; padding:15px; border:2px solid #e2e8f0; border-radius:15px; font-size:15px; box-sizing:border-box;">
+    <small style="color:#666; display:block; margin-top:5px;">Or paste article text below 👇</small>
+</div>
+
+<textarea 
+    name="newsText" id="news_text" 
+    placeholder="Paste article text, tweet, WhatsApp forward, Instagram caption, FB post... (optional if URL provided)"
+    style="height:120px;"
+></textarea>
+
+
+<!-- Validation message -->
+<p id="errorMsg" style="color:red; font-size:14px; display:none;"></p>
+
+<!-- Analyze button -->
+<button type="submit">
+    <i class="fas fa-search"></i> Analyze News
+</button>
+
+<div id="result"></div>
+    <!-- Prediction History -->
+     <!-- Change line ~170: Add style="display:none;" -->
+<div id="historyContainer" style="display:none;">
+    <h3>Prediction History</h3>
+    <ul id="historyList"></ul>
+</div>
+  </form>
+</div>
+<script>
+// Global history array
+let history = [];
+
+// Load history on page load
+async function loadHistory() {
+    try {
+        const response = await fetch('/history');
+        history = await response.json();
+        updateHistory();
+    } catch (error) {
+        console.log('History not available yet');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadHistory);
+document.getElementById("newsForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const url = document.getElementById("news_url").value.trim();
+    const text = document.getElementById("news_text").value.trim();
+    const errorMsg = document.getElementById("errorMsg");
+
+    // Clear any old error
+    errorMsg.style.display = "none";
+
+    // STEP 1: Check URL first (MOST IMPORTANT)
+    if (url && (url.includes("http://") || url.includes("https://"))) {
+        console.log("✅ URL detected:", url);
+        analyzeContent(url, "/detect_url");
+        return;
+    }
+
+    // STEP 2: Check text if no URL
+    if (text.length >= 20) {
+        console.log("✅ Text detected");
+        analyzeContent(text, "/detect");
+        return;
+    }
+
+    // STEP 3: Show error if both empty
+    errorMsg.style.display = "block";
+    errorMsg.innerText = "⚠️ Enter URL starting with http:// OR https:// OR paste 20+ characters";
+});
+async function analyzeContent(content, endpoint) {
+    const errorMsg = document.getElementById("errorMsg");
+    const resultDiv = document.getElementById("result");
+    
+    errorMsg.style.display = "none";
+    
+    // ✅ FIXED LOADING SCREEN
+    resultDiv.style.display = "block";
+    resultDiv.className = "loading";
+    resultDiv.innerHTML = `
+        <div class="result-content">
+            <div class="result-item">
+                <i class="fas fa-spinner fa-spin result-icon"></i>
+                <strong>🔍 Analyzing...</strong>
+            </div>
+            <div class="loading-spinner"></div>
+        </div>
+    `;
+
+    try {
+        const paramName = endpoint === "/detect_url" ? "news_url" : "newsText";
+        const formData = `${paramName}=${encodeURIComponent(content)}`;
+        
+        const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.error) {
+            resultDiv.className = "fake";
+            resultDiv.innerHTML = `
+                <div class="result-content">
+                    <div class="result-item">
+                        <i class="fas fa-exclamation-triangle result-icon"></i>
+                        Error: ${data.error}
+                    </div>
+                </div>
+            `;
+            return;
+        }
+        
+        // ✅ RELOAD HISTORY
+        await loadHistory();
+        
+        // ✅ FINAL RESULT
+        resultDiv.className = data.prediction === "Real News" ? "real" : "fake";
+        resultDiv.innerHTML = `
+            <div class="result-content">
+                <div class="result-item">
+                    <i class="fas ${data.prediction === 'Real News' ? 'fa-check-circle result-icon' : 'fa-times-circle result-icon'}"></i>
+                    ${data.source ? data.source + ': ' : ''}<strong>${data.prediction}</strong>
+                    ${data.is_social ? ' <span style="color:#6366f6;font-size:14px;">📱</span>' : ''}
+                    ${data.category && data.category !== 'general' ? ` <span style="color:#059669;font-size:14px;">#${data.category}</span>` : ''}
+                </div>
+                <div class="result-item">
+                    Confidence: <strong>${data.confidence}%</strong>
+                </div>
+                ${data.url ? `<div class="result-item"><small>🔗 <a href="${data.url}" target="_blank">${data.url.slice(0,50)}...</a></small></div>` : ''}
+                <div class="confidence-bar">
+                    <div class="confidence-fill" style="width: ${data.confidence}%"></div>
+                </div>
+            </div>
+        `;
+        
+    } catch(error) {
+        resultDiv.className = "fake";
+        resultDiv.innerHTML = `
+            <div class="result-content">
+                <div class="result-item">
+                    <i class="fas fa-exclamation-triangle result-icon"></i>
+                    Error: Unable to analyze
+                </div>
+            </div>
+        `;
+    }
+}
+// Update History UI
+function updateHistory() {
+    const list = document.getElementById("historyList");
+    const container = document.getElementById("historyContainer");
+    
+    if (history.length === 0) {
+        list.innerHTML = '<li style="text-align:center; color:#888; font-style:italic; padding:20px;">No predictions yet</li>';
+        container.style.display = 'block';
+        return;
+    }
+    
+    list.innerHTML = "";
+    history.slice(0, 6).forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+        li.style.borderLeftColor = item.prediction === "Real News" ? "#4CAF50" : "#f44336";
+        li.innerHTML = `
+    <div class="history-label">
+        <i class="fas ${item.prediction === 'Real News' ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+        ${item.prediction} 
+        <span style="font-size:12px; opacity:0.8;">(${item.confidence}%)</span>
+        ${item.is_social ? ' <span style="color:#6366f6;">📱</span>' : ''}
+        ${item.category && item.category !== 'general' ? ` <span style="color:#059669;">#${item.category}</span>` : ''}
+        <span style="float:right; font-size:11px; color:#666;">${item.timestamp}</span>
+    </div>
+    <div class="history-text">${item.text}</div>
+`;
+        list.appendChild(li);
+    });
+    
+    container.style.display = 'block';
+}
+</script>
+</body>
+</html>
